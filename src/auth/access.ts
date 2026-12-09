@@ -9,11 +9,19 @@
  *   Lecture et création : `work_orders.view_all` ou `view_assigned`.
  *   Modifier une commande : `canUpdateCustomerOrder`. Statut : `work_orders.edit`.
  *   Suppression : `work_orders.delete`.
+ * - Mots de passe : pas un onglet, tuile de l'accueil. Rôles terrain et
+ *   gestion, ou `clients.view` ; le portail refuse le reste (FORBIDDEN).
  * - Autre rôle → Accueil + Saisie d'heures uniquement.
  */
 import type { AuthUser, CustomerOrder } from '../api/types';
 
-export type Section = 'home' | 'projects' | 'work-orders' | 'customer-orders' | 'timesheet';
+export type Section =
+  | 'home'
+  | 'projects'
+  | 'work-orders'
+  | 'customer-orders'
+  | 'timesheet'
+  | 'passwords';
 
 /** Rôles « élevés » ayant accès à toutes les sections. */
 const ELEVATED_ROLES = ['admin', 'manager', 'super_admin'] as const;
@@ -27,6 +35,8 @@ const SECTION_PERMISSIONS: Record<Exclude<Section, 'customer-orders'>, readonly 
   timesheet: [],
   projects: ['projects.read', 'projects.view', 'projects'],
   'work-orders': ['workOrders.read', 'workOrders.view', 'workOrders'],
+  // Le portail exige clients.view sur remote.credentials.* ; il tranche.
+  passwords: ['clients.view'],
 };
 
 /** list, get et create : l'un ou l'autre. `work_orders.create` ne crée pas. */

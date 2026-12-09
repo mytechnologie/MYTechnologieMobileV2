@@ -83,6 +83,8 @@ export default function TabsLayout() {
       />
       {/* Pas un onglet : ouvert depuis l'accueil, même droit que les bons. */}
       <Tabs.Screen name="customer-orders" options={{ href: null }} />
+      {/* Coffre à mots de passe : tuile de l'accueil, verrouillé par Face ID. */}
+      <Tabs.Screen name="passwords" options={{ href: null }} />
     </Tabs>
   );
 }

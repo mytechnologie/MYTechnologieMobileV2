@@ -5,6 +5,7 @@
  * route / sur place), ouverts d'un toucher.
  * Admin/manager : projets actifs, bons de travail du jour.
  * Tuile « Commandes en cours » : view_all, view_assigned, ou super_admin.
+ * Tuile « Mots de passe » : rôles terrain et gestion (le portail tranche).
  */
 import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
@@ -58,6 +59,7 @@ export default function HomeScreen() {
   const elevated = !!user && mode === 'token' && isElevated(user);
   const fieldUser = !!user && canAccess('work-orders', user, mode);
   const canOrders = !!user && canAccess('customer-orders', user, mode);
+  const canPasswords = !!user && canAccess('passwords', user, mode);
 
   const [punchKey, setPunchKey] = useState(0);
   const entriesQ = useQuery(() => timesheet.myEntries(), []);
@@ -138,6 +140,22 @@ export default function HomeScreen() {
             <View style={styles.ordersText}>
               <Text style={styles.ordersTitle}>Commandes en cours</Text>
               <Text style={styles.ordersSub}>Aide-mémoire des besoins clients</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.navy} />
+          </Card>
+        ) : null}
+
+        {canPasswords ? (
+          <Card
+            style={styles.ordersTile}
+            onPress={() => router.push('/(tabs)/passwords')}
+          >
+            <View style={[styles.statIcon, styles.vaultIcon]}>
+              <Ionicons name="lock-closed-outline" size={22} color={colors.navy} />
+            </View>
+            <View style={styles.ordersText}>
+              <Text style={styles.ordersTitle}>Mots de passe</Text>
+              <Text style={styles.ordersSub}>Accès clients, déverrouillés par Face ID</Text>
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.navy} />
           </Card>
@@ -318,6 +336,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   ordersIcon: { marginBottom: 0, backgroundColor: colors.warningBg },
+  vaultIcon: { marginBottom: 0, backgroundColor: colors.infoBg },
   ordersText: { flex: 1 },
   ordersTitle: {
     fontSize: typography.body,

@@ -378,6 +378,8 @@ export interface ClientListItem {
   name: string;
   city?: string | null;
   address?: string | null;
+  /** Avec `avecParent` : nom du client parent d'un immeuble. */
+  parentName?: string | null;
 }
 
 
@@ -596,4 +598,70 @@ export interface CustomerOrderWriteInput {
 export interface CustomerOrderListInput {
   status?: CustomerOrderStatus;
   search?: string;
+}
+
+
+// ─── Coffre à mots de passe (remote.credentials.* du portail) ────────────────
+
+/** Catégories de `client_credentials.category`, même ordre que le portail. */
+export const CREDENTIAL_CATEGORIES = [
+  'camera',
+  'alarm',
+  'network',
+  'windows',
+  'access',
+  'other',
+] as const;
+export type CredentialCategory = (typeof CREDENTIAL_CATEGORIES)[number];
+
+/** Ligne de liste : jamais le mot de passe. */
+export interface CredentialItem {
+  id: string;
+  clientId: number;
+  clientName: string | null;
+  parentName: string | null;
+  category: CredentialCategory;
+  systemName: string;
+  address: string | null;
+  username: string;
+  notes: string | null;
+  clientNotes: string | null;
+  visibleToClient: boolean;
+  updatedAt: string | null;
+}
+
+export interface CredentialPage {
+  items: CredentialItem[];
+  total: number;
+}
+
+/** Actions journalisées par le portail à chaque révélation ou copie. */
+export type CredentialRevealAction =
+  | 'revealed'
+  | 'copied'
+  | 'username_revealed'
+  | 'username_copied';
+
+export interface CredentialSecret {
+  username: string;
+  password: string | null;
+}
+
+export interface CredentialWriteInput {
+  clientId: number;
+  category: CredentialCategory;
+  systemName: string;
+  address: string | null;
+  username: string;
+  /** Vide en modification : on garde le mot de passe actuel. */
+  password: string;
+  notes: string | null;
+}
+
+export interface CredentialLogEntry {
+  id: number;
+  credentialId: number;
+  accessedBy: number;
+  action: string;
+  accessedAt: string;
 }
