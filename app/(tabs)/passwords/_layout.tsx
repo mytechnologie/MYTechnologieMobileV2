@@ -9,6 +9,7 @@ import { useEffect } from 'react';
 import { useAuth } from '../../../src/auth/AuthContext';
 import { canAccess } from '../../../src/auth/access';
 import { LockScreen } from '../../../src/vault/LockScreen';
+import { forgetAll } from '../../../src/vault/store';
 import { useVaultLock } from '../../../src/vault/VaultLock';
 import { colors, spacing, typography } from '../../../src/theme';
 
@@ -40,9 +41,11 @@ export default function PasswordsLayout() {
     if (user && !allowed) router.replace('/(tabs)');
   }, [user, allowed, router]);
 
-  // Déconnexion ou changement de compte : on referme.
+  // Montage, déconnexion ou changement de compte : on referme et on
+  // oublie les fiches chargées par le compte précédent.
   useEffect(() => {
     lock();
+    forgetAll();
   }, [user?.id, lock]);
 
   if (!allowed) return null;
