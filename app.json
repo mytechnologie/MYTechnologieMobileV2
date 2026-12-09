@@ -2,7 +2,7 @@
   "expo": {
     "name": "My Tech Portail",
     "slug": "my-tech-service",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "mytechservice",
@@ -22,7 +22,8 @@
       "buildNumber": "41",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSCameraUsageDescription": "L'application utilise la caméra pour photographier le travail et lire l'étiquette des appareils."
+        "NSCameraUsageDescription": "L'application utilise la caméra pour photographier le travail et lire l'étiquette des appareils.",
+        "NSFaceIDUsageDescription": "Face ID sert à ouvrir les mots de passe clients dans l'application."
       }
     },
     "android": {
@@ -67,7 +68,13 @@
           "recordAudioAndroid": false
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Face ID sert à ouvrir les mots de passe clients dans l'application."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false

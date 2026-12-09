@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Notifications from 'expo-notifications';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
+import { VaultLockProvider } from '../src/vault/VaultLock';
 import { KeyboardAccessory } from '../src/components/KeyboardAccessory';
 import { workOrderIdOf } from '../src/notifications/push';
 
@@ -77,9 +78,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
-          <StatusBar style="light" />
-          <RootNavigator />
-          <KeyboardAccessory />
+          <VaultLockProvider>
+            <StatusBar style="light" />
+            <RootNavigator />
+            <KeyboardAccessory />
+          </VaultLockProvider>
         </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

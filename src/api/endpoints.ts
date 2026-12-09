@@ -31,6 +31,13 @@ import type {
   CustomerOrderListInput,
   CustomerOrderStatus,
   CustomerOrderWriteInput,
+  CredentialCategory,
+  CredentialItem,
+  CredentialLogEntry,
+  CredentialPage,
+  CredentialRevealAction,
+  CredentialSecret,
+  CredentialWriteInput,
   UserListItem,
   ServiceTypeItem,
   ScheduleItem,
@@ -856,8 +863,157 @@ function unwrapItems<T>(res: unknown): T[] {
 
 export const clients = {
   /** clients.list → { items, total } ; 500 pour avoir tous les clients au sélecteur. */
-  list: async (input?: { search?: string; limit?: number }): Promise<ClientListItem[]> =>
+  list: async (input?: {
+    search?: string;
+    limit?: number;
+    /** Ajoute `parentName` pour distinguer les immeubles d'un même groupe. */
+    avecParent?: boolean;
+  }): Promise<ClientListItem[]> =>
     unwrapItems<ClientListItem>(await trpc.clients.list.query({ limit: 500, ...(input ?? {}) })),
+};
+
+// ─── Coffre à mots de passe ─────────────────────────────────────────────────
+//
+// Mêmes routes que la page « Mots de passe » du portail (server/routers/remote.ts) :
+// chiffrement AES côté serveur, périmètre client de l'usager, et chaque
+// révélation ou copie inscrite à credential_access_log. L'app ne garde
+// jamais un mot de passe en mémoire plus longtemps que l'écran qui l'affiche.
+
+interface CredentialRow {
+  id: number;
+  clientId: number;
+  clientName: string | null;
+  parentName: string | null;
+  category: CredentialCategory;
+  systemName: string;
+  address: string | null;
+  username: string;
+  notes: string | null;
+  clientNotes: string | null;
+  visibleToClient: boolean | number;
+  updatedAt: Date | string | null;
+}
+
+function toCredential(r: CredentialRow): CredentialItem {
+  return {
+    id: String(r.id),
+    clientId: r.clientId,
+    clientName: r.clientName ?? null,
+    parentName: r.parentName ?? null,
+    category: r.category,
+    systemName: r.systemName,
+    address: r.address ?? null,
+    username: r.username,
+    notes: r.notes ?? null,
+    clientNotes: r.clientNotes ?? null,
+    visibleToClient: r.visibleToClient === true || r.visibleToClient === 1,
+    updatedAt: r.updatedAt ? new Date(r.updatedAt).toISOString() : null,
+  };
+}
+
+function explainCredentialsError(e: unknown): never {
+  if (trpcCode(e) === 'FORBIDDEN') {
+    const msg = trpcMessage(e);
+    throw new Error(
+      msg && !/^FORBIDDEN$/i.test(msg) && !/^Permission requise/i.test(msg)
+        ? msg
+        : "Votre compte n'a pas accès aux mots de passe clients.",
+    );
+  }
+  if (e instanceof Error) throw e;
+  throw new Error('Une erreur est survenue.');
+}
+
+/** Page maximale acceptée par remote.credentials.listAcross. */
+export const CREDENTIAL_PAGE_SIZE = 100;
+
+export const credentials = {
+  list: async (input: {
+    search?: string;
+    category?: CredentialCategory;
+    offset?: number;
+  }): Promise<CredentialPage> => {
+    try {
+      const res: { items?: CredentialRow[]; total?: number } =
+        await trpc.remote.credentials.listAcross.query({
+          recherche: input.search?.trim() || undefined,
+          categorie: input.category,
+          limit: CREDENTIAL_PAGE_SIZE,
+          offset: input.offset ?? 0,
+        });
+      return {
+        items: (res.items ?? []).map(toCredential),
+        total: Number(res.total ?? 0),
+      };
+    } catch (e) {
+      explainCredentialsError(e);
+    }
+  },
+
+  /** Journalisé par le serveur sous `action`. */
+  reveal: async (id: string, action: CredentialRevealAction): Promise<CredentialSecret> => {
+    try {
+      const res: { username: string; password: string | null } =
+        await trpc.remote.credentials.reveal.mutate({
+          credentialId: numericId(id, 'Identifiant'),
+          action,
+        });
+      return { username: res.username, password: res.password ?? null };
+    } catch (e) {
+      explainCredentialsError(e);
+    }
+  },
+
+  add: async (input: CredentialWriteInput): Promise<void> => {
+    try {
+      await trpc.remote.credentials.add.mutate({
+        clientId: input.clientId,
+        category: input.category,
+        systemName: input.systemName.trim(),
+        address: input.address?.trim() || null,
+        username: input.username.trim(),
+        password: input.password,
+        notes: input.notes?.trim() || undefined,
+      });
+    } catch (e) {
+      explainCredentialsError(e);
+    }
+  },
+
+  update: async (id: string, input: CredentialWriteInput): Promise<void> => {
+    try {
+      await trpc.remote.credentials.update.mutate({
+        credentialId: numericId(id, 'Identifiant'),
+        category: input.category,
+        systemName: input.systemName.trim(),
+        address: input.address?.trim() || null,
+        username: input.username.trim(),
+        ...(input.password ? { password: input.password } : {}),
+        notes: input.notes?.trim() || null,
+      });
+    } catch (e) {
+      explainCredentialsError(e);
+    }
+  },
+
+  /** Journal du client, filtré sur un accès. Les noms ne sont pas fournis. */
+  log: async (clientId: number, credentialId: string): Promise<CredentialLogEntry[]> => {
+    try {
+      const rows: Array<{
+        id: number;
+        credentialId: number;
+        accessedBy: number;
+        action: string;
+        accessedAt: Date | string;
+      }> = await trpc.remote.credentials.accessLog.query({ clientId, limit: 100 });
+      return rows
+        .filter((r) => String(r.credentialId) === credentialId)
+        .slice(0, 8)
+        .map((r) => ({ ...r, accessedAt: new Date(r.accessedAt).toISOString() }));
+    } catch (e) {
+      explainCredentialsError(e);
+    }
+  },
 };
 
 export const users = {
